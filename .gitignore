@@ -1,0 +1,50 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+*.egg
+dist/
+*.egg-info
+
+# Virtual env
+.venv/
+venv/
+
+# Environment secrets
+.env
+*.env.local
+*.env.*.local
+
+# Storage / runtime
+storage/
+/tmp/doc2vid_projects/
+dump.rdb
+*.rdb
+
+# Service logs / PIDs
+scripts/.tts_service.log
+scripts/.whisper_service.log
+scripts/.tts_service.pid
+scripts/.whisper_service.pid
+
+# Node
+node_modules/
+
+# Manim output
+manim_media/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Claude
+.claude/
+
+# Web build (keep source, ignore built)
+server/app/web/dist/

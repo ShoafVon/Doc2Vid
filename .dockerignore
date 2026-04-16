@@ -1,0 +1,20 @@
+# Ignore everything except what's needed for TTS build
+*
+!server/vendor/CosyVoice/
+!server/vendor/CosyVoice/cosyvoice/
+!server/vendor/CosyVoice/third_party/Matcha-TTS/
+!server/vendor/CosyVoice/pretrained_models/CosyVoice-300M-SFT/
+!server/vendor/CosyVoice/pretrained_models/CosyVoice-ttsfrd/
+!server/app/services/
+
+# Ignore large files and cache
+**/__pycache__/
+**/.git/
+**/*.pyc
+**/*.pyo
+**/node_modules/
+
+# Don't include model weights (mount at runtime or download separately)
+server/vendor/CosyVoice/pretrained_models/CosyVoice-300M-SFT/*.zip
+server/vendor/CosyVoice/pretrained_models/CosyVoice-300M-SFT/*.pt
+server/vendor/CosyVoice/pretrained_models/CosyVoice-300M-SFT/*.onnx

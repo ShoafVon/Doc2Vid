@@ -1,0 +1,68 @@
+# Doc2Vid TTS/Whisper GPU Service
+# Build: docker build -f Dockerfile.tts -t doc2vid-tts .
+# Run:  docker run --gpus all -p 8080:8080 -p 8081:8081 doc2vid-tts
+
+FROM nvidia/cuda:12.8.0-runtime-ubuntu22.04
+
+# Prevent interactive prompts during apt install
+ENV DEBIAN_FRONTEND=noninteractive
+
+# System dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3.11 python3.11-dev python3.11-venv \
+    git wget curl \
+    libsndfile1-dev \
+    fonts-noto-cjk \
+    && rm -rf /var/lib/apt/lists/* \
+    && ln -sf /usr/bin/python3.11 /usr/bin/python
+
+WORKDIR /app
+
+# Create virtual environment
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+# Install PyTorch
+RUN pip install --no-cache-dir \
+    torch torchvision torchaudio \
+    --index-url https://download.pytorch.org/whl/cu128
+
+# Install core dependencies
+RUN pip install --no-cache-dir \
+    transformers "huggingface_hub==0.23.5" "numpy<2" \
+    soundfile librosa omegaconf hydra-core conformer pyworld \
+    inflect wetext gdown modelscope diffusers pyarrow rich \
+    "onnxruntime-gpu==1.18.0" openai-whisper \
+    fastapi uvicorn httpx python-multipart
+
+# Copy CosyVoice (must be in build context at server/vendor/CosyVoice)
+COPY server/vendor/CosyVoice /app/vendor/CosyVoice
+
+# Install Matcha-TTS
+RUN pip install -e /app/vendor/CosyVoice/third_party/Matcha-TTS
+
+# Create symlink for cosyvoice package
+RUN ln -sf /app/vendor/CosyVoice/cosyvoice /opt/venv/lib/python3.11/site-packages/cosyvoice
+
+# Download models (optional - can be mounted at runtime)
+# RUN python -c "from modelscope import snapshot_download; snapshot_download('iic/CosyVoice-300M-SFT', local_dir='/app/vendor/CosyVoice/pretrained_models/CosyVoice-300M-SFT')"
+
+# Set environment
+ENV PYTHONPATH="/app/vendor/CosyVoice/third_party/Matcha-TTS:/app"
+ENV COSYVOICE_DIR="/app/vendor/CosyVoice"
+ENV COSYVOICE_MODEL="/app/vendor/CosyVoice/pretrained_models/CosyVoice-300M-SFT"
+
+# Copy services
+COPY server/app/services/ /app/app/services/
+
+# Create services start script
+RUN echo '#!/bin/bash\n\
+echo "Starting TTS service on port 8080..."\n\
+uvicorn app.services.tts_server:app --port 8080 --host 0.0.0.0 &\n\
+echo "Starting Whisper service on port 8081..."\n\
+uvicorn app.services.align_server:app --port 8081 --host 0.0.0.0 &\n\
+wait' > /app/start.sh && chmod +x /app/start.sh
+
+EXPOSE 8080 8081
+
+CMD ["/app/start.sh"]
